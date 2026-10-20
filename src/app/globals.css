@@ -1,26 +1,85 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f7f2;
+  --foreground: #17231b;
+  --surface: #ffffff;
+  --primary: #214d38;
+  --muted: #6b786e;
+  --border: #e0e5de;
+  --accent: #d69257;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  background: var(--background);
 }
 
 body {
+  margin: 0;
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #dce9de;
+  color: #214d38;
+}
+
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d6ddd4 transparent;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background: #d6ddd4;
+  border-radius: 999px;
+}
+
+.artwork-one {
+  background: linear-gradient(145deg, #d9d4c5, #eee8d9 55%, #b9c5b5);
+}
+
+.artwork-two {
+  background: linear-gradient(135deg, #dbe3d7, #b6c8b4 50%, #e7e0ce);
+}
+
+.artwork-three {
+  background: linear-gradient(135deg, #e6c9ae, #f1e2d0 48%, #c9a78e);
+}
+
+.artwork-four {
+  background: linear-gradient(135deg, #cbd8e5, #e9e8e0 55%, #b5c4d0);
+}
+
+.artwork-five {
+  background: linear-gradient(135deg, #d8c9df, #eee5e9 55%, #c1b1ce);
+}
+
+.artwork-six {
+  background: linear-gradient(135deg, #e9dfbd, #f2e9d2 55%, #c8b68e);
 }
