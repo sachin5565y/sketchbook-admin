@@ -170,6 +170,12 @@ export async function POST(request: Request) {
   try {
     // Validate the browser origin before processing login.
     if (!isAllowedOrigin(request)) {
+      console.log("LOGIN ORIGIN DEBUG", {
+  origin: request.headers.get("origin"),
+  appOrigin: process.env.APP_ORIGIN,
+  nodeEnv: process.env.NODE_ENV,
+  allowedProductionOrigin: "https://sketchbook-admin.onrender.com",
+});
       return NextResponse.json(
         {
           success: false,
