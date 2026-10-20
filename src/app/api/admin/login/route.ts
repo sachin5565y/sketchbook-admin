@@ -127,32 +127,40 @@ function safeEqual(a: string, b: string): boolean {
 function isAllowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
 
-  // If Origin is absent, don't reject solely for that reason.
-  // Browser requests with an Origin header must match an allowed origin.
+  // Requests without Origin are allowed by this check.
+  // Authentication is still enforced below.
   if (!origin) {
     return true;
   }
 
-  const configuredOrigin = process.env.APP_ORIGIN;
+  try {
+    const parsedOrigin = new URL(origin);
 
-  const allowedOrigins = new Set<string>();
-
-  if (configuredOrigin) {
-    try {
-      allowedOrigins.add(new URL(configuredOrigin).origin);
-    } catch {
+    // Reject malformed or non-origin values.
+    if (origin !== parsedOrigin.origin) {
       return false;
     }
-  }
 
-  // Allow local development only outside production.
-  if (process.env.NODE_ENV !== "production") {
-    allowedOrigins.add("http://localhost:3000");
-    allowedOrigins.add("http://127.0.0.1:3000");
-  }
+    const allowedOrigins = new Set<string>([
+      "https://sketchbook-admin.onrender.com",
+    ]);
 
-  try {
-    return allowedOrigins.has(new URL(origin).origin) && origin === new URL(origin).origin;
+    const configuredOrigin = process.env.APP_ORIGIN;
+
+    if (configuredOrigin) {
+      try {
+        allowedOrigins.add(new URL(configuredOrigin).origin);
+      } catch {
+        return false;
+      }
+    }
+
+    if (process.env.NODE_ENV !== "production") {
+      allowedOrigins.add("http://localhost:3000");
+      allowedOrigins.add("http://127.0.0.1:3000");
+    }
+
+    return allowedOrigins.has(parsedOrigin.origin);
   } catch {
     return false;
   }
@@ -160,6 +168,7 @@ function isAllowedOrigin(request: Request): boolean {
 
 export async function POST(request: Request) {
   try {
+    // Validate the browser origin before processing login.
     if (!isAllowedOrigin(request)) {
       return NextResponse.json(
         {
