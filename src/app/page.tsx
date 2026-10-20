@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,40 +20,24 @@ import AdminSidebar from "@/components/admin/admin-sidebar";
 import AdminHeader from "@/components/admin/admin-header";
 import StatCard from "@/components/admin/stat-card";
 
-const recentSketches = [
-  {
-    title: "Quiet afternoon",
-    category: "Portrait",
-    status: "Published",
-    date: "Oct 17",
-    artwork: "artwork-one",
-    initials: "QA",
-  },
-  {
-    title: "The little things",
-    category: "Still life",
-    status: "Published",
-    date: "Oct 16",
-    artwork: "artwork-two",
-    initials: "TL",
-  },
-  {
-    title: "Study no. 08",
-    category: "Studies",
-    status: "Draft",
-    date: "Oct 15",
-    artwork: "artwork-three",
-    initials: "08",
-  },
-  {
-    title: "Faces in light",
-    category: "Portrait",
-    status: "Published",
-    date: "Oct 12",
-    artwork: "artwork-four",
-    initials: "FL",
-  },
-];
+type DashboardSketch = {
+  _id: string;
+  title: string;
+  category: string;
+  status: "draft" | "published";
+  imageUrl?: string;
+  updatedAt?: string;
+};
+
+type DashboardData = {
+  stats: {
+    totalSketches: number;
+    totalCollections: number;
+    publishedCount: number;
+    draftCount: number;
+  };
+  recentSketches: DashboardSketch[];
+};
 
 const quickActions = [
   {
@@ -79,12 +64,50 @@ const quickActions = [
 ];
 
 export default function DashboardPage() {
-  const publishedCount = 96;
-  const draftCount = 32;
-  const totalCount = publishedCount + draftCount;
-  const publishedPercentage = Math.round(
-    (publishedCount / totalCount) * 100,
-  );
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDashboard() {
+      try {
+        setIsLoading(true);
+        const response = await fetch("/api/dashboard", { cache: "no-store" });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Dashboard data load nahi ho saka.");
+        }
+
+        if (!cancelled) {
+          setDashboardData(result.data);
+          setDashboardError("");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setDashboardError(
+            error instanceof Error ? error.message : "Dashboard data load nahi ho saka.",
+          );
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    loadDashboard();
+    return () => { cancelled = true; };
+  }, []);
+
+  const publishedCount = dashboardData?.stats.publishedCount ?? 0;
+  const draftCount = dashboardData?.stats.draftCount ?? 0;
+  const totalCount = dashboardData?.stats.totalSketches ?? 0;
+  const totalCollections = dashboardData?.stats.totalCollections ?? 0;
+  const publishedPercentage = totalCount > 0
+    ? Math.round((publishedCount / totalCount) * 100)
+    : 0;
+  const recentSketches = dashboardData?.recentSketches ?? [];
 
   return (
     <div className="min-h-screen bg-[#f6f7f2]">
@@ -129,37 +152,35 @@ export default function DashboardPage() {
                 OVERVIEW
               </h2>
               <span className="text-[11px] text-[#89948a]">
-                Sample dashboard data
+                {isLoading ? "Loading live data…" : "Live database data"}
               </span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 title="Total sketches"
-                value="128"
-                note="12 added this month"
-                trend="+12"
+                value={isLoading ? "—" : String(totalCount)}
+                note="Total sketches in database"
                 icon={Layers2}
                 iconBackground="bg-[#e6eee6] text-[#214d38]"
               />
               <StatCard
                 title="Collections"
-                value="12"
+                value={isLoading ? "—" : String(totalCollections)}
                 note="Your curated art groups"
-                trend="+2"
                 icon={BookOpen}
                 iconBackground="bg-[#f8ecdf] text-[#a76c36]"
               />
               <StatCard
                 title="Published"
-                value="96"
+                value={isLoading ? "—" : String(publishedCount)}
                 note="Visible on your portfolio"
                 icon={CheckCircle2}
                 iconBackground="bg-[#e8edf5] text-[#526e96]"
               />
               <StatCard
                 title="Drafts"
-                value="32"
+                value={isLoading ? "—" : String(draftCount)}
                 note="Work waiting for review"
                 icon={Clock3}
                 iconBackground="bg-[#eee8f4] text-[#80659b]"
@@ -188,6 +209,12 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
+              {dashboardError && (
+                <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                  {dashboardError}
+                </div>
+              )}
+
               <div className="admin-scrollbar mt-6 overflow-x-auto">
                 <table className="w-full min-w-[570px] border-collapse text-left">
                   <thead>
@@ -200,17 +227,36 @@ export default function DashboardPage() {
                   </thead>
 
                   <tbody>
+                    {!isLoading && !dashboardError && recentSketches.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-3 py-8 text-center text-xs text-[#89948a]">
+                          No sketches found in the database yet.
+                        </td>
+                      </tr>
+                    )}
+                    {isLoading && (
+                      <tr>
+                        <td colSpan={4} className="px-3 py-8 text-center text-xs text-[#89948a]">
+                          Loading sketches…
+                        </td>
+                      </tr>
+                    )}
                     {recentSketches.map((sketch) => (
                       <tr
-                        key={sketch.title}
+                        key={sketch._id}
                         className="border-b border-[#edf0eb] last:border-b-0"
                       >
                         <td className="py-3.5 pl-3 pr-4">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${sketch.artwork} text-[10px] font-bold text-[#455446]`}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#e6eee6] text-[10px] font-bold text-[#455446]"
                             >
-                              {sketch.initials}
+                              {sketch.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={sketch.imageUrl} alt={sketch.title} className="h-full w-full object-cover" />
+                              ) : (
+                                sketch.title.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase()
+                              )}
                             </div>
                             <span className="whitespace-nowrap text-xs font-semibold text-[#26362a]">
                               {sketch.title}
@@ -223,16 +269,16 @@ export default function DashboardPage() {
                         <td className="px-3 py-3.5">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                              sketch.status === "Published"
+                              sketch.status === "published"
                                 ? "bg-[#e6eee6] text-[#214d38]"
                                 : "bg-[#f8ecdf] text-[#a76c36]"
                             }`}
                           >
-                            {sketch.status}
+                            {sketch.status === "published" ? "Published" : "Draft"}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-3 py-3.5 text-xs text-[#89948a]">
-                          {sketch.date}
+                          {sketch.updatedAt ? new Date(sketch.updatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"}
                         </td>
                       </tr>
                     ))}
@@ -316,7 +362,7 @@ export default function DashboardPage() {
                     {publishedPercentage}% published
                   </span>
                   <span className="text-[11px] text-[#89948a]">
-                    {draftCount} drafts
+                    {isLoading ? "—" : draftCount} drafts
                   </span>
                 </div>
               </section>
