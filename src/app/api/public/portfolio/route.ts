@@ -6,7 +6,7 @@ import HomepageSettings from "@/models/HomepageSettings";
 import About from "@/models/About";
 import SiteSettings from "@/models/SiteSettings";
 
-export const revalidate = 60;
+
 
 export async function GET() {
   try {
