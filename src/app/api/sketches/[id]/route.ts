@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Sketch from "@/models/Sketch";
+import { requireAdmin } from "@/lib/admin-session";
 
 
 
@@ -37,9 +38,11 @@ async function getValidId(context: RouteContext) {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: RouteContext,
 ) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await getValidId(context);
 
@@ -83,6 +86,8 @@ export async function PATCH(
   request: NextRequest,
   context: RouteContext,
 ) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await getValidId(context);
 
@@ -279,9 +284,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: RouteContext,
 ) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await getValidId(context);
 

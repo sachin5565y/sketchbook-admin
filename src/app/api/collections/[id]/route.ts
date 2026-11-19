@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Collection from "@/models/Collection";
 import Sketch from "@/models/Sketch";
+import { requireAdmin } from "@/lib/admin-session";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,9 @@ async function validId(context: RouteContext) {
   return mongoose.isValidObjectId(id) ? id : null;
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await validId(context);
     if (!id) return NextResponse.json({ success: false, message: "Invalid collection ID." }, { status: 400 });
@@ -34,6 +37,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await validId(context);
     if (!id) return NextResponse.json({ success: false, message: "Invalid collection ID." }, { status: 400 });
@@ -116,7 +121,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const id = await validId(context);
     if (!id) return NextResponse.json({ success: false, message: "Invalid collection ID." }, { status: 400 });

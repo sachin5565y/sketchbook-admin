@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import HomepageSettings from "@/models/HomepageSettings";
 import Sketch from "@/models/Sketch";
+import { requireAdmin } from "@/lib/admin-session";
 
 const DEFAULT_SECTIONS = [
   { key: "hero", title: "Hero section", visible: true, order: 0 },
@@ -32,7 +33,9 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Unexpected server error.";
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     await connectDB();
     const [settings, sketches] = await Promise.all([
@@ -52,6 +55,8 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const body: unknown = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) {

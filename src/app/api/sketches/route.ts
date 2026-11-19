@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Sketch from "@/models/Sketch";
+import { requireAdmin } from "@/lib/admin-session";
 
 function makeSlug(value: string) {
   return value
@@ -21,6 +22,8 @@ function getErrorMessage(error: unknown) {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     await connectDB();
 
@@ -107,6 +110,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   try {
     const body: unknown = await request.json();
 
