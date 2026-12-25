@@ -13,7 +13,7 @@ export async function GET() {
     await connectDB();
 
     const [homepageDoc, sketches, collections, aboutDoc, siteSettings] = await Promise.all([
-      HomepageSettings.findOne({ key: "homepage", status: "published" }).lean(),
+      HomepageSettings.findOne({ key: "homepage", status: "published" }).select("-heroImagePublicId -__v").lean(),
       Sketch.find({ status: "published" })
         .select("title slug description category imageUrl featured createdAt updatedAt")
         .sort({ updatedAt: -1 }).limit(100).lean(),
@@ -21,7 +21,7 @@ export async function GET() {
         .select("title slug description coverImageUrl featured order sketchIds")
         .populate({ path: "sketchIds", match: { status: "published" }, select: "title slug description category imageUrl createdAt" })
         .sort({ order: 1, updatedAt: -1 }).lean(),
-      About.findOne({ isPublished: true }).lean(),
+      About.findOne({ isPublished: true }).select("pageTitle introduction description image skills isPublished").lean(),
       SiteSettings.findOne().select("appearance general navigation contact seo footer").lean(),
     ]);
 
@@ -47,9 +47,8 @@ export async function GET() {
       ],
     };
 
-    const visibleSketches = homepageDoc?.featuredSketchIds?.length
-      ? sketches.filter((item) => homepageDoc.featuredSketchIds.includes(String(item._id)))
-      : sketches;
+    const publishedIds = new Set(sketches.map(item => String(item._id)));
+    homepage.featuredSketchIds = homepage.featuredSketchIds.filter(id => publishedIds.has(id));
 
     return NextResponse.json({
       success: true,

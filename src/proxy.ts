@@ -8,6 +8,25 @@ import {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (/^\/api\/public\/(portfolio|contact|(?:sketches|collections)(?:\/[a-z0-9-]+)?)\/?$/.test(pathname)) {
+    const origin = request.headers.get("origin");
+    const allowed = process.env.PUBLIC_SITE_ORIGINS?.split(",").map(s => s.trim());
+    const methods = /\/contact\/?$/.test(pathname) ? "POST, OPTIONS" : "GET, HEAD, OPTIONS";
+    const headers = new Headers({ Vary: "Origin" });
+    if (origin && origin !== request.nextUrl.origin && !allowed?.includes(origin)) {
+      return NextResponse.json({ success: false, message: "Origin denied" }, { status: 403, headers });
+    }
+    if (origin) headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Methods", methods);
+    headers.set("Access-Control-Allow-Headers", "Content-Type");
+    if (request.method === "OPTIONS") return new NextResponse(null, { status: 204, headers });
+    if (!methods.split(", ").includes(request.method)) {
+      headers.set("Allow", methods);
+      return new NextResponse(null, { status: 405, headers });
+    }
+    return NextResponse.next({ headers });
+  }
+
   const isLoginPage = pathname === "/login";
   const isLoginApi = pathname === "/api/admin/login";
   const isLogoutApi = pathname === "/api/admin/logout";
